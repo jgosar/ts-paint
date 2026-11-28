@@ -8,7 +8,7 @@
   }
 </ng-template>
 
-@for (menu1 of entries; track menu1.item) {
+@for (menu1 of entries(); track menu1.item) {
   <div class="tsp-menu__menu-level-1" (click)="focusMenu()">
     {{ menu1.item.name }}
     @if (menu1.menus) {

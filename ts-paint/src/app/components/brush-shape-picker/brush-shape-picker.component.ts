@@ -1,15 +1,13 @@
 import {
   Component,
   ChangeDetectionStrategy,
-  Input,
-  Output,
-  EventEmitter,
   ViewChildren,
   QueryList,
   ElementRef,
-  OnChanges,
   AfterViewInit,
-  SimpleChanges,
+  computed,
+  input,
+  output,
 } from '@angular/core';
 import { ALL_BRUSH_SHAPES, BrushShape, brushShapesEqual } from 'src/app/types/drawing-tools/brush-shape';
 import { createBrushForShape } from 'src/app/helpers/brush.helpers';
@@ -25,22 +23,18 @@ const COLOR_BLACK: Color = { r: 0, g: 0, b: 0 };
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false,
 })
-export class BrushShapePickerComponent implements OnChanges, AfterViewInit {
+export class BrushShapePickerComponent implements AfterViewInit {
   readonly shapes: BrushShape[] = ALL_BRUSH_SHAPES;
 
-  @Input()
-  selectedShape: BrushShape;
-  @Output()
-  selectedShapeChange: EventEmitter<BrushShape> = new EventEmitter<BrushShape>();
+  readonly selectedShape = input<BrushShape>();
+  readonly selectedShapeChange = output<BrushShape>();
 
-  selectedIndex: number = -1;
+  protected readonly selectedIndex = computed(() =>
+    this.shapes.findIndex((shape) => brushShapesEqual(shape, this.selectedShape()))
+  );
 
   @ViewChildren('brushCanvas')
   private _canvases: QueryList<ElementRef<HTMLCanvasElement>>;
-
-  ngOnChanges(changes: SimpleChanges): void {
-    this.selectedIndex = this.shapes.findIndex((shape) => brushShapesEqual(shape, this.selectedShape));
-  }
 
   ngAfterViewInit(): void {
     this.drawBrushes();

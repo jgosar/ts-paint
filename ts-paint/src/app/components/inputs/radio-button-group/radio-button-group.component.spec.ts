@@ -80,7 +80,7 @@ describe('RadioButtonGroupComponent', () => {
     radios()[2].click();
     expect(emitted).toEqual([OPTIONS[2]]);
     expect(emitted[0]).toBe(OPTIONS[2]);
-    expect(component.selectedOption).toBe(OPTIONS[0]);
+    expect(component.selectedOption()).toBe(OPTIONS[0]);
   });
 
   it('disables the radios and their labels when disabled', async () => {

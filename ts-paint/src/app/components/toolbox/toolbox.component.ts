@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { ALL_DRAWING_TOOL_TYPES, DrawingToolType } from '../../types/drawing-tools/drawing-tool-type';
 
 export interface ToolboxButton {
@@ -21,10 +21,8 @@ const TOOLBOX_BUTTONS: ToolboxButton[] = ALL_DRAWING_TOOL_TYPES.map((tool) => ({
 export class ToolboxComponent {
   readonly buttons: ToolboxButton[] = TOOLBOX_BUTTONS;
 
-  @Input()
-  selectedTool: DrawingToolType;
-  @Output()
-  selectedToolChange: EventEmitter<DrawingToolType> = new EventEmitter<DrawingToolType>();
+  readonly selectedTool = input<DrawingToolType>();
+  readonly selectedToolChange = output<DrawingToolType>();
 
   selectTool(tool: DrawingToolType) {
     this.selectedToolChange.emit(tool);

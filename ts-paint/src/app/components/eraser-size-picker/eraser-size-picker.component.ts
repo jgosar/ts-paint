@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { ALL_ERASER_SIZES } from 'src/app/types/drawing-tools/eraser-size';
 
 @Component({
@@ -11,10 +11,8 @@ import { ALL_ERASER_SIZES } from 'src/app/types/drawing-tools/eraser-size';
 export class EraserSizePickerComponent {
   readonly sizes: number[] = ALL_ERASER_SIZES;
 
-  @Input()
-  selectedSize: number;
-  @Output()
-  selectedSizeChange: EventEmitter<number> = new EventEmitter<number>();
+  readonly selectedSize = input<number>();
+  readonly selectedSizeChange = output<number>();
 
   selectSize(size: number) {
     this.selectedSizeChange.emit(size);

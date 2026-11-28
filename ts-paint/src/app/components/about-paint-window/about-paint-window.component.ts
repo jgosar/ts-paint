@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, Output, EventEmitter } from '@angular/core';
+import { Component, ChangeDetectionStrategy, output } from '@angular/core';
 import { getOsVersion } from 'src/app/helpers/environment.helpers';
 
 @Component({
@@ -9,8 +9,7 @@ import { getOsVersion } from 'src/app/helpers/environment.helpers';
     standalone: false
 })
 export class AboutPaintWindowComponent {
-  @Output()
-  ok: EventEmitter<void> = new EventEmitter<void>();
+  readonly ok = output<void>();
 
   osVersion: string = getOsVersion();
 }

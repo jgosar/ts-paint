@@ -9,7 +9,7 @@ describe('EraserSizePickerComponent', () => {
     await TestBed.configureTestingModule({ declarations: [EraserSizePickerComponent] }).compileComponents();
     fixture = TestBed.createComponent(EraserSizePickerComponent);
     component = fixture.componentInstance;
-    component.selectedSize = 8;
+    fixture.componentRef.setInput('selectedSize', 8);
     fixture.detectChanges();
   });
 

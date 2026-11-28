@@ -1,14 +1,4 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  ElementRef,
-  HostBinding,
-  Input,
-  OnChanges,
-  Output,
-  EventEmitter,
-  ViewChild,
-} from '@angular/core';
+import { Component, ChangeDetectionStrategy, ElementRef, ViewChild, input, output } from '@angular/core';
 import { Point } from '../../types/base/point';
 
 /** How much of a floating window has to stay on the page, so that its title bar can always be grabbed again */
@@ -20,30 +10,22 @@ const VISIBLE_PART: Point = { w: 40, h: 18 };
   styleUrls: ['./modal-window.component.less'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false,
+  host: {
+    '[class.tsp-modal-window--floating]': 'floating()',
+  },
 })
-export class ModalWindowComponent implements OnChanges {
-  @Input()
-  title: string;
-  @Input()
-  fullscreen: boolean = false;
-  @Input()
-  closable: boolean = false;
-  @Input()
-  icon: 'paint' | undefined;
+export class ModalWindowComponent {
+  readonly title = input<string>();
+  readonly fullscreen = input<boolean>(false);
+  readonly closable = input<boolean>(false);
+  readonly icon = input<'paint' | undefined>();
   /** A tool window (like the Fonts toolbar): it does not block the rest of the app, sits at `position` and can be
    * dragged by its title bar */
-  @Input()
-  @HostBinding('class.tsp-modal-window--floating')
-  floating: boolean = false;
+  readonly floating = input<boolean>(false);
   /** The top left corner of a floating window, in css px from the top left of the page */
-  @Input()
-  position: Point = { w: 0, h: 0 };
-  @Output()
-  closeClicked: EventEmitter<void> = new EventEmitter<void>();
-  @Output()
-  positionChange: EventEmitter<Point> = new EventEmitter<Point>();
-
-  iconClass: any;
+  readonly position = input<Point>({ w: 0, h: 0 });
+  readonly closeClicked = output<void>();
+  readonly positionChange = output<Point>();
 
   @ViewChild('container', { static: true })
   private _container: ElementRef<HTMLElement>;
@@ -51,16 +33,8 @@ export class ModalWindowComponent implements OnChanges {
 
   constructor(private _element: ElementRef<HTMLElement>) {}
 
-  ngOnChanges(): void {
-    if (this.icon === 'paint') {
-      this.iconClass = { 'tsp-modal-window__title-bar-icon--paint': true };
-    } else {
-      this.iconClass = {};
-    }
-  }
-
   startDrag() {
-    this._dragStartPosition = this.position;
+    this._dragStartPosition = this.position();
   }
 
   drag(delta: Point) {

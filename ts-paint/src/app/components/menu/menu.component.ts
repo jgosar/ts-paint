@@ -1,13 +1,4 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  Input,
-  Output,
-  EventEmitter,
-  ElementRef,
-  OnChanges,
-  SimpleChanges,
-} from '@angular/core';
+import { Component, ChangeDetectionStrategy, ElementRef, computed, input, output } from '@angular/core';
 import { MenuItem } from '../../types/menu/menu-item';
 
 /** A menu item prepared for the template, with its hotkey label built once */
@@ -32,20 +23,14 @@ function toMenuEntry(item: MenuItem): MenuEntry {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false,
 })
-export class MenuComponent implements OnChanges {
-  @Input()
-  menuStructure: MenuItem[];
-  @Output()
-  itemSelected: EventEmitter<MenuItem> = new EventEmitter<MenuItem>();
+export class MenuComponent {
+  readonly menuStructure = input<MenuItem[]>();
+  readonly itemSelected = output<MenuItem>();
 
-  entries: MenuEntry[] = [];
+  protected readonly entries = computed<MenuEntry[]>(() => (this.menuStructure() ?? []).map(toMenuEntry));
 
   constructor(private _element: ElementRef) {
     _element.nativeElement.setAttribute('tabindex', '-1'); // This makes the menu parent focusable
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    this.entries = (this.menuStructure ?? []).map(toMenuEntry);
   }
 
   focusMenu() {

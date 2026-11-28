@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { ALL_LINE_THICKNESSES } from 'src/app/types/drawing-tools/line-thickness';
 
 @Component({
@@ -11,10 +11,8 @@ import { ALL_LINE_THICKNESSES } from 'src/app/types/drawing-tools/line-thickness
 export class LineThicknessPickerComponent {
   readonly thicknesses: number[] = ALL_LINE_THICKNESSES;
 
-  @Input()
-  selectedThickness: number;
-  @Output()
-  selectedThicknessChange: EventEmitter<number> = new EventEmitter<number>();
+  readonly selectedThickness = input<number>();
+  readonly selectedThicknessChange = output<number>();
 
   selectThickness(thickness: number) {
     this.selectedThicknessChange.emit(thickness);

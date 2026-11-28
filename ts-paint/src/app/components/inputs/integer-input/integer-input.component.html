@@ -1,16 +1,16 @@
-<label class="tsp-input-label tsp-can-grow">{{ label }}</label>
+<label class="tsp-input-label tsp-can-grow">{{ label() }}</label>
 <div class="tsp-depressed-item-container tsp-integer-input__input-container">
   <input
     #inputElement
     type="text"
     inputmode="numeric"
     class="tsp-text-input tsp-depressed-item"
-    [value]="model"
-    [attr.disabled]="disabled ? '' : null"
+    [value]="model()"
+    [attr.disabled]="disabled() ? '' : null"
     (beforeinput)="onBeforeInput()"
     (input)="onInput()"
     (keydown)="$event.stopPropagation()"
     (paste)="$event.stopPropagation()"
   />
 </div>
-<label class="tsp-input-label tsp-input-label--after-field">{{ unit }}</label>
+<label class="tsp-input-label tsp-input-label--after-field">{{ unit() }}</label>

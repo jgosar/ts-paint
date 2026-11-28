@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, Input, OnChanges, Output, EventEmitter, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { FlipRotateParams } from 'src/app/types/action-params/flip-rotate-params';
 import { FlipRotateWindowAction } from './flip-rotate-window-action';
 import { FlipRotateWindowActionOption } from './flip-rotate-window-action-option';
@@ -11,13 +11,10 @@ import { FlipRotateWindowAngleOption } from './flip-rotate-window-angle-option';
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: false
 })
-export class FlipRotateWindowComponent implements OnInit, OnChanges {
-  @Input()
-  image: ImageData;
-  @Output()
-  saveChanges: EventEmitter<FlipRotateParams> = new EventEmitter<FlipRotateParams>();
-  @Output()
-  cancel: EventEmitter<void> = new EventEmitter<void>();
+export class FlipRotateWindowComponent {
+  readonly image = input<ImageData>();
+  readonly saveChanges = output<FlipRotateParams>();
+  readonly cancel = output<void>();
 
   actions: FlipRotateWindowActionOption[] = [
     { value: 'horizontal', name: 'Flip horizontal' },
@@ -33,10 +30,6 @@ export class FlipRotateWindowComponent implements OnInit, OnChanges {
 
   selectedAngle: FlipRotateWindowAngleOption = this.angles[0];
   selectedAction: FlipRotateWindowActionOption = this.actions[0];
-
-  ngOnInit(): void {}
-
-  ngOnChanges(): void {}
 
   okClicked() {
     const selectedActionType: FlipRotateWindowAction = this.selectedAction.value;

@@ -1,7 +1,18 @@
-import { Component, ChangeDetectionStrategy, Input, ViewChild, ElementRef, OnChanges } from '@angular/core';
+import { Component, ChangeDetectionStrategy, ViewChild, ElementRef, computed, effect, input } from '@angular/core';
 import { loadImageToCanvas } from '../../helpers/canvas.helpers';
 import { Point } from '../../types/base/point';
 import { drawDashedFrame } from '../../helpers/drawing.helpers';
+import { getVisiblePartSize } from '../../helpers/image.helpers';
+
+/** The frame's size and position, in css px */
+interface Frame {
+  width: number;
+  height: number;
+  left: number;
+  top: number;
+}
+
+const NO_FRAME: Frame = { width: 0, height: 0, left: 0, top: 0 };
 
 @Component({
   selector: 'tsp-selection-frame',
@@ -10,47 +21,42 @@ import { drawDashedFrame } from '../../helpers/drawing.helpers';
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false,
 })
-export class SelectionFrameComponent implements OnChanges {
-  @Input()
-  zoom: number = 1;
-  @Input()
-  image: ImageData;
-  @Input()
-  parentImage: ImageData;
-  @Input()
-  offset: Point = { w: 0, h: 0 };
+export class SelectionFrameComponent {
+  readonly zoom = input<number>(1);
+  readonly image = input<ImageData>();
+  readonly parentImage = input<ImageData>();
+  readonly offset = input<Point>({ w: 0, h: 0 });
 
-  // Static: the first ngOnChanges can already have an image to frame (the text box frame)
+  // Static: the first effect run can already have an image to frame (the text box frame)
   @ViewChild('imageCanvas', { static: true })
-  public imageCanvas: ElementRef;
+  public imageCanvas: ElementRef<HTMLCanvasElement>;
 
   SELECTION_PADDING: 2 = 2;
 
-  zoomedWidth: number = 0;
-  zoomedHeight: number = 0;
-  zoomedOffsetW: number = 0;
-  zoomedOffsetH: number = 0;
-
-  ngOnChanges(): void {
-    if (this.image) {
-      const parentWidth: number = (this.parentImage || this.image).width;
-      const parentHeight: number = (this.parentImage || this.image).height;
-
-      const canvasWidth: number =
-        this.offset.w < 0 ? this.image.width + this.offset.w : Math.min(this.image.width, parentWidth - this.offset.w);
-      const canvasHeight: number =
-        this.offset.h < 0
-          ? this.image.height + this.offset.h
-          : Math.min(this.image.height, parentHeight - this.offset.h);
-
-      this.zoomedWidth = canvasWidth * this.zoom + 2 * this.SELECTION_PADDING;
-      this.zoomedHeight = canvasHeight * this.zoom + 2 * this.SELECTION_PADDING;
-      this.zoomedOffsetW = Math.max(this.offset?.w ?? 0, 0) * this.zoom - this.SELECTION_PADDING;
-      this.zoomedOffsetH = Math.max(this.offset?.h ?? 0, 0) * this.zoom - this.SELECTION_PADDING;
-
-      const dashedFrame: ImageData = new ImageData(this.zoomedWidth, this.zoomedHeight);
-      drawDashedFrame(dashedFrame);
-      loadImageToCanvas(dashedFrame, this.imageCanvas.nativeElement);
+  protected readonly frame = computed<Frame>(() => {
+    const image: ImageData | undefined = this.image();
+    if (!image) {
+      return NO_FRAME;
     }
+    const zoom: number = this.zoom();
+    const offset: Point = this.offset();
+    const size: Point = getVisiblePartSize(image, this.parentImage(), offset);
+    return {
+      width: size.w * zoom + 2 * this.SELECTION_PADDING,
+      height: size.h * zoom + 2 * this.SELECTION_PADDING,
+      left: Math.max(offset?.w ?? 0, 0) * zoom - this.SELECTION_PADDING,
+      top: Math.max(offset?.h ?? 0, 0) * zoom - this.SELECTION_PADDING,
+    };
+  });
+
+  constructor() {
+    effect(() => {
+      const frame: Frame = this.frame();
+      if (frame !== NO_FRAME) {
+        const dashedFrame: ImageData = new ImageData(frame.width, frame.height);
+        drawDashedFrame(dashedFrame);
+        loadImageToCanvas(dashedFrame, this.imageCanvas.nativeElement);
+      }
+    });
   }
 }

@@ -1,13 +1,4 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  Input,
-  OnChanges,
-  Output,
-  EventEmitter,
-  ViewChild,
-  OnInit,
-} from '@angular/core';
+import { Component, ChangeDetectionStrategy, ViewChild, OnInit, input, linkedSignal, output } from '@angular/core';
 import { Point } from '../../types/base/point';
 import { IntegerInputComponent } from '../inputs/integer-input/integer-input.component';
 
@@ -18,30 +9,23 @@ import { IntegerInputComponent } from '../inputs/integer-input/integer-input.com
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: false
 })
-export class AttributesWindowComponent implements OnInit, OnChanges {
+export class AttributesWindowComponent implements OnInit {
   @ViewChild('widthInput', { static: true })
   widthInput: IntegerInputComponent;
 
-  @Input()
-  image: ImageData;
-  @Output()
-  saveChanges: EventEmitter<Point> = new EventEmitter<Point>();
-  @Output()
-  cancel: EventEmitter<void> = new EventEmitter<void>();
+  readonly image = input.required<ImageData>();
+  readonly saveChanges = output<Point>();
+  readonly cancel = output<void>();
 
-  width: number;
-  height: number;
+  /** The fields start at the image's size, and a new image resets them */
+  readonly width = linkedSignal(() => this.image().width);
+  readonly height = linkedSignal(() => this.image().height);
 
   ngOnInit(): void {
     this.widthInput.focus();
   }
 
-  ngOnChanges(): void {
-    this.width = this.image.width;
-    this.height = this.image.height;
-  }
-
   okClicked() {
-    this.saveChanges.emit({ w: this.width, h: this.height });
+    this.saveChanges.emit({ w: this.width(), h: this.height() });
   }
 }

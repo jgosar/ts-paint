@@ -122,7 +122,6 @@ describe('ModalWindowComponent', () => {
     fixture.componentRef.setInput('icon', undefined);
     fixture.detectChanges();
     expect(query('.tsp-modal-window__title-bar-icon')).toBeNull();
-    expect(component.iconClass).toEqual({});
   });
 
   it('shows a close button only when closable and emits closeClicked when it is clicked', () => {

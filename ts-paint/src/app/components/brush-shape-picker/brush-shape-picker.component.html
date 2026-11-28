@@ -2,7 +2,7 @@
   @for (shape of shapes; track shape.form + '-' + shape.size) {
   <div
     class="tsp-brush-shape-picker__option"
-    [class.tsp-brush-shape-picker__option--selected]="$index === selectedIndex"
+    [class.tsp-brush-shape-picker__option--selected]="$index === selectedIndex()"
     [style.--size.px]="shape.size"
     (click)="selectShape(shape)"
   >
