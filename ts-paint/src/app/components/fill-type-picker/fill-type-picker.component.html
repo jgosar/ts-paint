@@ -2,7 +2,7 @@
 <div
   class="tsp-fill-type-picker__option"
   [ngClass]="option.iconClass"
-  [class.tsp-fill-type-picker__option--selected]="option.fillType === selectedFillType"
+  [class.tsp-fill-type-picker__option--selected]="option.fillType === selectedFillType()"
   (click)="selectFillType(option.fillType)"
 ></div>
 }

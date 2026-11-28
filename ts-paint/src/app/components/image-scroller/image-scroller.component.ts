@@ -4,13 +4,13 @@ import {
   OnDestroy,
   ViewChild,
   ElementRef,
-  Output,
-  EventEmitter,
-  Input,
   Renderer2,
   AfterViewInit,
   HostListener,
   ChangeDetectionStrategy,
+  effect,
+  input,
+  output,
 } from '@angular/core';
 import { Subject } from 'rxjs';
 import { debounceTime, takeUntil } from 'rxjs/operators';
@@ -34,31 +34,22 @@ export class ImageScrollerComponent implements OnInit, OnDestroy, AfterViewInit 
   /** The position the model believes the viewport is at */
   private _scrollPosition: Point = { w: 0, h: 0 };
 
-  constructor(private _element: ElementRef, private _renderer: Renderer2) {}
-
-  @Input()
-  public set scrollPosition(scrollPosition: Point) {
-    this._scrollPosition = scrollPosition;
-    setTimeout(() => {
-      const element: HTMLElement = this._element.nativeElement;
-      const before: Point = { w: element.scrollLeft, h: element.scrollTop };
-      element.scrollLeft = scrollPosition.w;
-      element.scrollTop = scrollPosition.h;
-      this._scrollEpoch++;
-      // The browser reports a programmatic scroll with a scroll event like any other, which must not come back as a
-      // change. There is no event when nothing moved.
-      this._isModelLocked = element.scrollLeft !== before.w || element.scrollTop !== before.h;
-      this.reportIfOff(); // The browser clamps a position past the end of the image
-    });
-  }
-  @Output()
-  public scrollPositionChange: EventEmitter<Point> = new EventEmitter<Point>();
-  @Output()
-  public viewportSizeChange: EventEmitter<Point> = new EventEmitter<Point>();
+  readonly scrollPosition = input<Point>();
+  readonly scrollPositionChange = output<Point>();
+  readonly viewportSizeChange = output<Point>();
 
   private _ngUnsubscribe: Subject<void> = new Subject();
   private _viewportScrolled: Subject<{ position: Point; epoch: number }> = new Subject();
   private _viewportResized: Subject<Point> = new Subject<Point>();
+
+  constructor(private _element: ElementRef, private _renderer: Renderer2) {
+    effect(() => {
+      const scrollPosition: Point | undefined = this.scrollPosition();
+      if (scrollPosition) {
+        this.scrollTo(scrollPosition);
+      }
+    });
+  }
 
   ngOnInit(): void {
     this._viewportScrolled.pipe(debounceTime(400), takeUntil(this._ngUnsubscribe)).subscribe((scrolled) => {
@@ -113,6 +104,22 @@ export class ImageScrollerComponent implements OnInit, OnDestroy, AfterViewInit 
       h: this._element.nativeElement.clientHeight,
     };
     this._viewportResized.next(viewportSize);
+  }
+
+  /** Scrolls the viewport to a new position from the model */
+  private scrollTo(scrollPosition: Point) {
+    this._scrollPosition = scrollPosition;
+    setTimeout(() => {
+      const element: HTMLElement = this._element.nativeElement;
+      const before: Point = { w: element.scrollLeft, h: element.scrollTop };
+      element.scrollLeft = scrollPosition.w;
+      element.scrollTop = scrollPosition.h;
+      this._scrollEpoch++;
+      // The browser reports a programmatic scroll with a scroll event like any other, which must not come back as a
+      // change. There is no event when nothing moved.
+      this._isModelLocked = element.scrollLeft !== before.w || element.scrollTop !== before.h;
+      this.reportIfOff(); // The browser clamps a position past the end of the image
+    });
   }
 
   /** Reports the actual position when the model's is off by a pixel or more, e.g. after a clamped scroll */

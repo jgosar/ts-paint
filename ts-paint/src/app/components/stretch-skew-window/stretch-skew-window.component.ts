@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, Output, EventEmitter, OnInit, ViewChild } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, ViewChild, output } from '@angular/core';
 import { StretchSkewParams } from 'src/app/types/action-params/stretch-skew-params';
 import { IntegerInputComponent } from '../inputs/integer-input/integer-input.component';
 
@@ -13,10 +13,8 @@ export class StretchSkewWindowComponent implements OnInit {
   @ViewChild('stretchHorizontalInput', { static: true })
   stretchHorizontalInput: IntegerInputComponent;
 
-  @Output()
-  saveChanges: EventEmitter<StretchSkewParams> = new EventEmitter<StretchSkewParams>();
-  @Output()
-  cancel: EventEmitter<void> = new EventEmitter<void>();
+  readonly saveChanges = output<StretchSkewParams>();
+  readonly cancel = output<void>();
 
   stretchHorizontal: number = 100;
   stretchVertical: number = 100;

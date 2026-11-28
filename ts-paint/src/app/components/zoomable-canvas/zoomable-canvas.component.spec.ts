@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { ZoomableCanvasComponent } from './zoomable-canvas.component';
 import { createImage } from '../../helpers/image.helpers';
 import { BLACK, imageFromMask, isColor, RED, WHITE } from '../../../testing/image-test.helpers';
@@ -101,12 +102,23 @@ describe('ZoomableCanvasComponent', () => {
     expect(canvas().height).toBe(0);
   });
 
-  it('keeps the previous css size when the image is removed (only the canvas resolution is reset)', () => {
+  it('collapses the css size too when the image is removed', () => {
     setInputs({ image: createImage(10, 10, RED), zoom: 2 });
     setInputs({ image: undefined });
 
-    expect(canvas().style.width).toBe('20px');
-    expect(canvas().style.height).toBe('20px');
+    expect(canvas().style.width).toBe('0px');
+    expect(canvas().style.height).toBe('0px');
+  });
+
+  it('does not draw the canvas again when only the zoom changes', () => {
+    setInputs({ image: createImage(10, 10, RED), zoom: 1 });
+    const context: CanvasRenderingContext2D = canvas().getContext('2d');
+    const putImageData = vi.spyOn(context, 'putImageData');
+
+    setInputs({ zoom: 4 });
+
+    expect(canvas().style.width).toBe('40px');
+    expect(putImageData).not.toHaveBeenCalled();
   });
 
   it('leaves out the pixels of the transparent color, and draws them again when it is cleared', () => {

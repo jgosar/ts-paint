@@ -2,26 +2,29 @@
   #container
   class="tsp-modal-window__container tsp-raised-item-container"
   [ngClass]="{
-    'tsp-modal-window__container--fullscreen': fullscreen,
-    'tsp-modal-window__container--floating': floating
+    'tsp-modal-window__container--fullscreen': fullscreen(),
+    'tsp-modal-window__container--floating': floating()
   }"
-  [style.left.px]="floating ? position.w : null"
-  [style.top.px]="floating ? position.h : null"
+  [style.left.px]="floating() ? position().w : null"
+  [style.top.px]="floating() ? position().h : null"
 >
   <div class="tsp-modal-window__inner-container tsp-raised-item">
     <div
       class="tsp-modal-window__title-bar tsp-horizontal-bar"
-      [tspDrag]="floating"
+      [tspDrag]="floating()"
       (dragStart)="startDrag()"
       (dragMove)="drag($event)"
     >
-      @if (this.icon) {
-        <div class="tsp-modal-window__title-bar-icon" [ngClass]="iconClass"></div>
+      @if (icon()) {
+        <div
+          class="tsp-modal-window__title-bar-icon"
+          [class.tsp-modal-window__title-bar-icon--paint]="icon() === 'paint'"
+        ></div>
       }
       <div class="tsp-can-grow">
-        {{ title }}
+        {{ title() }}
       </div>
-      @if (closable) {
+      @if (closable()) {
         <button
           class="tsp-button tsp-modal-window__close-button"
           aria-label="Close"

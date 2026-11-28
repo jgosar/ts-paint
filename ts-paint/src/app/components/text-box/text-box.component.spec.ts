@@ -44,7 +44,7 @@ describe('TextBoxComponent', () => {
 
   afterEach(() => recorder?.stop());
 
-  function setInputs(inputs: Partial<TextBoxComponent>) {
+  function setInputs(inputs: Record<string, unknown>) {
     Object.entries(inputs).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
     fixture.detectChanges();
   }

@@ -7,7 +7,6 @@ import { BrushShapePickerComponent } from '../brush-shape-picker/brush-shape-pic
 import { DrawingToolType } from '../../types/drawing-tools/drawing-tool-type';
 import { DrawingToolOptions } from '../../types/drawing-tools/drawing-tool-options';
 import { ALL_FILL_TYPES, FillType } from '../../types/drawing-tools/fill-type';
-import { SimpleChange } from '@angular/core';
 import { ALL_BRUSH_SHAPES, BrushForm } from '../../types/drawing-tools/brush-shape';
 import { ALL_ERASER_SIZES } from '../../types/drawing-tools/eraser-size';
 import { DrawOpaquePickerComponent } from '../draw-opaque-picker/draw-opaque-picker.component';
@@ -42,9 +41,8 @@ describe('DrawingToolOptionsComponent', () => {
   });
 
   function selectTool(tool: DrawingToolType) {
-    component.selectedTool = tool;
-    component.options = options;
-    component.ngOnChanges({ selectedTool: new SimpleChange(undefined, tool, true) });
+    fixture.componentRef.setInput('selectedTool', tool);
+    fixture.componentRef.setInput('options', options);
     fixture.detectChanges();
   }
 
@@ -138,10 +136,8 @@ describe('DrawingToolOptionsComponent', () => {
 
   describe('every picker state fits inside the sunken frame', () => {
     function showOption(tool: DrawingToolType, toolOptions: DrawingToolOptions[keyof DrawingToolOptions]) {
-      component.selectedTool = tool;
-      component.options = { ...options, [tool]: toolOptions };
-      component.ngOnChanges({ options: new SimpleChange(undefined, component.options, false) });
-      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.componentRef.setInput('selectedTool', tool);
+      fixture.componentRef.setInput('options', { ...options, [tool]: toolOptions });
       fixture.detectChanges();
     }
 

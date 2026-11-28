@@ -1,14 +1,4 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  Input,
-  OnChanges,
-  SimpleChanges,
-  Output,
-  EventEmitter,
-  ViewChild,
-  ElementRef,
-} from '@angular/core';
+import { Component, ChangeDetectionStrategy, ViewChild, ElementRef, input, linkedSignal, output } from '@angular/core';
 import { validateMinMax } from '../../../helpers/numeric.helpers';
 
 /**
@@ -23,27 +13,23 @@ import { validateMinMax } from '../../../helpers/numeric.helpers';
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false,
 })
-export class IntegerInputComponent implements OnChanges {
+export class IntegerInputComponent {
   @ViewChild('inputElement', { static: true })
   inputElement: ElementRef<HTMLInputElement>;
 
-  @Input()
-  label: string = '';
-  @Input()
-  unit: string = '';
-  @Input()
-  value: number;
-  @Input()
-  minValue: number = 0;
-  @Input()
-  maxValue: number = Number.MAX_SAFE_INTEGER;
-  @Input()
-  disabled: boolean = false;
-  @Output()
-  valueChange: EventEmitter<number> = new EventEmitter<number>();
+  readonly label = input<string>('');
+  readonly unit = input<string>('');
+  readonly value = input.required<number>();
+  readonly minValue = input<number>(0);
+  readonly maxValue = input<number>(Number.MAX_SAFE_INTEGER);
+  readonly disabled = input<boolean>(false);
+  readonly valueChange = output<number>();
 
-  /** The last valid text of the field */
-  model: string;
+  /** The last valid text of the field. It follows the value input until the user first edits the field */
+  readonly model = linkedSignal<number, string>({
+    source: this.value,
+    computation: (value, previous) => (this._isModelLocked && previous ? previous.value : value + ''),
+  });
 
   private _validInputRegex: RegExp = new RegExp(`^(\\d+)?$`);
   private _inputValidators: ((value: string) => boolean)[] = [
@@ -52,12 +38,6 @@ export class IntegerInputComponent implements OnChanges {
   ];
   private _isModelLocked: boolean = false;
   private _selectionBeforeEdit: [number, number] = [0, 0];
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes.value && !this._isModelLocked) {
-      this.model = this.value + '';
-    }
-  }
 
   onBeforeInput() {
     // Remembered so that the caret can be put back where it was if the edit has to be reverted
@@ -68,11 +48,11 @@ export class IntegerInputComponent implements OnChanges {
   onInput() {
     const input: HTMLInputElement = this.inputElement.nativeElement;
     if (this.isInputValid(input.value)) {
-      this.model = input.value;
       this._isModelLocked = true;
+      this.model.set(input.value);
       this.valueChange.emit(Number(input.value));
     } else {
-      input.value = this.model;
+      input.value = this.model();
       input.setSelectionRange(this._selectionBeforeEdit[0], this._selectionBeforeEdit[1]);
     }
   }
@@ -92,6 +72,6 @@ export class IntegerInputComponent implements OnChanges {
   }
 
   private validateMinMax(value: string): boolean {
-    return validateMinMax(Number(value), this.minValue, this.maxValue);
+    return validateMinMax(Number(value), this.minValue(), this.maxValue());
   }
 }

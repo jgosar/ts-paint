@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, Input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input } from '@angular/core';
 import { Point } from 'src/app/types/base/point';
 
 @Component({
@@ -9,10 +9,16 @@ import { Point } from 'src/app/types/base/point';
     standalone: false
 })
 export class FooterInfoComponent {
-  @Input()
-  helpText: string;
-  @Input()
-  shapeStart: Point;
-  @Input()
-  shapeDimensions: Point;
+  readonly helpText = input<string>();
+  readonly shapeStart = input<Point>();
+  readonly shapeDimensions = input<Point>();
+
+  protected readonly shapeStartLabel = computed(() => {
+    const start: Point | undefined = this.shapeStart();
+    return start ? start.w + ',' + start.h : '';
+  });
+  protected readonly shapeDimensionsLabel = computed(() => {
+    const dimensions: Point | undefined = this.shapeDimensions();
+    return dimensions ? dimensions.w + 'x' + dimensions.h : '';
+  });
 }

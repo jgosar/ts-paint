@@ -1,13 +1,12 @@
 import {
   Component,
   ChangeDetectionStrategy,
-  Input,
-  OnChanges,
   OnDestroy,
-  Output,
-  EventEmitter,
   ViewChild,
   ElementRef,
+  computed,
+  input,
+  output,
 } from '@angular/core';
 import { Point } from '../../types/base/point';
 import { TspMouseEvent } from 'src/app/types/mouse-tracker/tsp-mouse-event';
@@ -28,24 +27,17 @@ import { ClientPoint, TouchGesture, TouchGestureRecognizer, TouchPoint } from '.
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false,
 })
-export class MouseTrackerComponent implements OnChanges, OnDestroy {
-  @Input()
-  zoom: number = 1;
-  @Input()
-  image: ImageData;
-  @Output()
-  mouseMove: EventEmitter<TspMouseEvent> = new EventEmitter<TspMouseEvent>();
-  @Output()
-  mouseUp: EventEmitter<TspMouseEvent> = new EventEmitter<TspMouseEvent>();
-  @Output()
-  mouseDown: EventEmitter<TspMouseEvent> = new EventEmitter<TspMouseEvent>();
-  @Output()
-  mouseScroll: EventEmitter<TspMouseEvent> = new EventEmitter<TspMouseEvent>();
-  @Output()
-  pinchZoom: EventEmitter<TspPinchEvent> = new EventEmitter<TspPinchEvent>();
+export class MouseTrackerComponent implements OnDestroy {
+  readonly zoom = input<number>(1);
+  readonly image = input<ImageData>();
+  readonly mouseMove = output<TspMouseEvent>();
+  readonly mouseUp = output<TspMouseEvent>();
+  readonly mouseDown = output<TspMouseEvent>();
+  readonly mouseScroll = output<TspMouseEvent>();
+  readonly pinchZoom = output<TspPinchEvent>();
 
-  zoomedWidth: number = 0;
-  zoomedHeight: number = 0;
+  protected readonly zoomedWidth = computed(() => (this.image()?.width ?? 1) * this.zoom());
+  protected readonly zoomedHeight = computed(() => (this.image()?.height ?? 1) * this.zoom());
   private _mouseIsDown: boolean = false;
   private _lastMouseOut: MouseEvent;
   private _touchGestures: TouchGestureRecognizer = new TouchGestureRecognizer(this.onTouchGesture.bind(this));
@@ -53,11 +45,6 @@ export class MouseTrackerComponent implements OnChanges, OnDestroy {
   private _pinchAnchor: Point;
   @ViewChild('trackerDiv', { static: true })
   private _trackerDiv: ElementRef<HTMLDivElement>;
-
-  ngOnChanges(): void {
-    this.zoomedWidth = (this.image?.width ?? 1) * this.zoom;
-    this.zoomedHeight = (this.image?.height ?? 1) * this.zoom;
-  }
 
   ngOnDestroy(): void {
     this._touchGestures.destroy();
@@ -168,14 +155,15 @@ export class MouseTrackerComponent implements OnChanges, OnDestroy {
 
   /** The image pixel under the event */
   private getEventPoint(event: ClientPoint): Point {
-    const eventPoint: Point = unzoomPoint(this.getLocalPoint(event), this.zoom);
-    return constrainPointToImage(this.image, eventPoint);
+    const eventPoint: Point = unzoomPoint(this.getLocalPoint(event), this.zoom());
+    return constrainPointToImage(this.image(), eventPoint);
   }
 
   /** The image point under the event, not rounded to a pixel and not kept within the image */
   private getImagePoint(event: ClientPoint): Point {
     const localPoint: Point = this.getLocalPoint(event);
-    return { w: localPoint.w / this.zoom, h: localPoint.h / this.zoom };
+    const zoom: number = this.zoom();
+    return { w: localPoint.w / zoom, h: localPoint.h / zoom };
   }
 
   /** The event's position in zoomed css px from the top left of the tracker */
@@ -183,7 +171,7 @@ export class MouseTrackerComponent implements OnChanges, OnDestroy {
     // The bounding rect is affected by CSS zoom (see PixelScalingService) while zoomedWidth is not, so the ratio
     // between them converts client coordinates into the tracker's own coordinate space.
     const rect: DOMRect = this._trackerDiv.nativeElement.getBoundingClientRect();
-    const scale: number = rect.width > 0 ? this.zoomedWidth / rect.width : 1;
+    const scale: number = rect.width > 0 ? this.zoomedWidth() / rect.width : 1;
     return { w: (event.clientX - rect.left) * scale, h: (event.clientY - rect.top) * scale };
   }
 }

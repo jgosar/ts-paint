@@ -1,4 +1,4 @@
-import { Directive, ElementRef, EventEmitter, HostListener, Input, Output } from '@angular/core';
+import { Directive, ElementRef, HostListener, input, output } from '@angular/core';
 import { Point } from '../types/base/point';
 
 /**
@@ -13,14 +13,10 @@ import { Point } from '../types/base/point';
 })
 export class DragDirective {
   /** Set to false to switch dragging off */
-  @Input()
-  tspDrag: boolean | '' = true;
-  @Output()
-  dragStart: EventEmitter<void> = new EventEmitter<void>();
-  @Output()
-  dragMove: EventEmitter<Point> = new EventEmitter<Point>();
-  @Output()
-  dragEnd: EventEmitter<Point> = new EventEmitter<Point>();
+  readonly tspDrag = input<boolean | ''>(true);
+  readonly dragStart = output<void>();
+  readonly dragMove = output<Point>();
+  readonly dragEnd = output<Point>();
 
   private _pointerId: number | undefined;
   private _startX: number;
@@ -32,7 +28,7 @@ export class DragDirective {
   @HostListener('pointerdown', ['$event'])
   onPointerDown(event: PointerEvent) {
     const onButton: boolean = (event.target as Element).closest?.('button') !== null;
-    if (this.tspDrag === false || event.button !== 0 || this._pointerId !== undefined || onButton) {
+    if (this.tspDrag() === false || event.button !== 0 || this._pointerId !== undefined || onButton) {
       // A button inside the element (like a window's close button) stays clickable
       return;
     }

@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { ALL_FILL_TYPES, FillType } from 'src/app/types/drawing-tools/fill-type';
 
 export interface FillTypeOption {
@@ -21,10 +21,8 @@ const FILL_TYPE_OPTIONS: FillTypeOption[] = ALL_FILL_TYPES.map((fillType) => ({
 export class FillTypePickerComponent {
   readonly options: FillTypeOption[] = FILL_TYPE_OPTIONS;
 
-  @Input()
-  selectedFillType: FillType;
-  @Output()
-  selectedFillTypeChange: EventEmitter<FillType> = new EventEmitter<FillType>();
+  readonly selectedFillType = input<FillType>();
+  readonly selectedFillTypeChange = output<FillType>();
 
   selectFillType(fillType: FillType) {
     this.selectedFillTypeChange.emit(fillType);

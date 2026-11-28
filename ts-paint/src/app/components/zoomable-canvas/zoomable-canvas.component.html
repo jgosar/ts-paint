@@ -2,11 +2,11 @@
   class="tsp-zoomable-canvas__canvas"
   #imageCanvas
   [ngStyle]="{
-    width: zoomedWidth + 'px',
-    height: zoomedHeight + 'px',
-    left: zoomedOffsetW + 'px',
-    top: zoomedOffsetH + 'px'
+    width: zoomedWidth() + 'px',
+    height: zoomedHeight() + 'px',
+    left: zoomedOffsetW() + 'px',
+    top: zoomedOffsetH() + 'px'
   }"
-  [ngClass]="{ 'tsp-zoomable-canvas__canvas--invert_background': invertBackground }"
+  [ngClass]="{ 'tsp-zoomable-canvas__canvas--invert_background': invertBackground() }"
 >
 </canvas>

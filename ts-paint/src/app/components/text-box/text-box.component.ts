@@ -3,12 +3,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  EventEmitter,
-  Input,
-  OnChanges,
-  Output,
-  SimpleChanges,
   ViewChild,
+  computed,
+  effect,
+  input,
+  output,
+  untracked,
 } from '@angular/core';
 import { TextBox } from '../../types/base/text-box';
 import { TextOptions } from '../../types/drawing-tools/drawing-tool-options';
@@ -50,27 +50,18 @@ const TEXT_EDITING_CTRL_KEYS: string[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false,
 })
-export class TextBoxComponent implements OnChanges, AfterViewInit {
-  @Input()
-  textBox: TextBox;
-  @Input()
-  zoom: number = 1;
+export class TextBoxComponent implements AfterViewInit {
+  readonly textBox = input.required<TextBox>();
+  readonly zoom = input<number>(1);
   /** The picture, which the box has to stay inside */
-  @Input()
-  image: ImageData;
-  @Input()
-  options: TextOptions;
-  @Input()
-  textColor: Color;
+  readonly image = input.required<ImageData>();
+  readonly options = input.required<TextOptions>();
+  readonly textColor = input.required<Color>();
   /** The secondary color while Draw Opaque is on, otherwise undefined (a transparent background) */
-  @Input()
-  backgroundColor: Color | undefined;
-  @Output()
-  textChange: EventEmitter<string> = new EventEmitter<string>();
-  @Output()
-  areaChange: EventEmitter<RectangleArea> = new EventEmitter<RectangleArea>();
-  @Output()
-  cancel: EventEmitter<void> = new EventEmitter<void>();
+  readonly backgroundColor = input<Color | undefined>();
+  readonly textChange = output<string>();
+  readonly areaChange = output<RectangleArea>();
+  readonly cancel = output<void>();
 
   @ViewChild('canvas', { static: true })
   private _canvas: ElementRef<HTMLCanvasElement>;
@@ -80,32 +71,33 @@ export class TextBoxComponent implements OnChanges, AfterViewInit {
   readonly handles: ResizeHandle[] = ALL_RESIZE_HANDLES;
   readonly edges: string[] = ['top', 'right', 'bottom', 'left'];
 
-  size: Point = { w: 0, h: 0 };
-  textareaStyles: Record<string, string> = {};
+  /** The box's size in image pixels; a moved box keeps the same size (and frame image) */
+  protected readonly size = computed<Point>(() => areaSize(this.textBox().area), {
+    equal: (a, b) => a.w === b.w && a.h === b.h,
+  });
   /** An empty image of the box's size, for the dashed frame */
-  frameImage: ImageData;
+  protected readonly frameImage = computed(() => new ImageData(this.size().w, this.size().h));
+  protected readonly textareaStyles = computed<Record<string, string>>(() => ({
+    ...getTextLayoutStyles(this.options(), this.size().w),
+    height: this.size().h + 'px',
+    transform: `scale(${this.zoom()})`,
+  }));
 
   private _dragStartArea: RectangleArea;
 
-  ngOnChanges(changes: SimpleChanges): void {
-    this.size = areaSize(this.textBox.area);
-    if (this.frameImage?.width !== this.size.w || this.frameImage?.height !== this.size.h) {
-      this.frameImage = new ImageData(this.size.w, this.size.h);
-    }
-    this.textareaStyles = {
-      ...getTextLayoutStyles(this.options, this.size.w),
-      height: this.size.h + 'px',
-      transform: `scale(${this.zoom})`,
-    };
-    this.render();
-    if (changes.options || changes.textColor || changes.backgroundColor) {
-      this.refocus();
-    }
+  constructor() {
+    effect(() => this.render());
+    effect(() => {
+      this.options();
+      this.textColor();
+      this.backgroundColor();
+      untracked(() => this.refocus());
+    });
   }
 
   ngAfterViewInit(): void {
     const textarea: HTMLTextAreaElement = this._textarea.nativeElement;
-    textarea.value = this.textBox.text;
+    textarea.value = this.textBox().text;
     textarea.focus({ preventScroll: true });
   }
 
@@ -135,7 +127,7 @@ export class TextBoxComponent implements OnChanges, AfterViewInit {
   }
 
   startDrag() {
-    this._dragStartArea = this.textBox.area;
+    this._dragStartArea = this.textBox().area;
   }
 
   move(delta: Point) {
@@ -143,29 +135,32 @@ export class TextBoxComponent implements OnChanges, AfterViewInit {
   }
 
   resize(handle: ResizeHandle, delta: Point) {
-    const minSize: Point = getMinTextBoxSize(this.options);
+    const minSize: Point = getMinTextBoxSize(this.options());
     this.areaChange.emit(resizeArea(this._dragStartArea, handle, this.toImagePixels(delta), this.imageSize(), minSize));
   }
 
   private toImagePixels(delta: Point): Point {
-    return { w: Math.round(delta.w / this.zoom), h: Math.round(delta.h / this.zoom) };
+    const zoom: number = this.zoom();
+    return { w: Math.round(delta.w / zoom), h: Math.round(delta.h / zoom) };
   }
 
   private imageSize(): Point {
-    return { w: this.image.width, h: this.image.height };
+    return { w: this.image().width, h: this.image().height };
   }
 
+  /** Draws the text into the canvas; run by an effect, so it follows every signal it reads */
   private render() {
     const canvas: HTMLCanvasElement = this._canvas.nativeElement;
-    canvas.width = this.size.w;
-    canvas.height = this.size.h;
+    const size: Point = this.size();
+    canvas.width = size.w;
+    canvas.height = size.h;
     const image: ImageData = renderTextBox({
-      text: this.textBox.text,
-      width: this.size.w,
-      height: this.size.h,
-      options: this.options,
-      textColor: this.textColor,
-      backgroundColor: this.backgroundColor,
+      text: this.textBox().text,
+      width: size.w,
+      height: size.h,
+      options: this.options(),
+      textColor: this.textColor(),
+      backgroundColor: this.backgroundColor(),
     });
     canvas.getContext('2d').putImageData(image, 0, 0);
   }

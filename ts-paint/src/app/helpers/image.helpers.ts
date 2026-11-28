@@ -216,3 +216,15 @@ export function constrainPointToImage(image: ImageData, point: Point): Point {
 export function unzoomPoint(zoomedPoint: Point, zoom: number): Point {
   return { w: Math.floor(zoomedPoint.w / zoom), h: Math.floor(zoomedPoint.h / zoom) };
 }
+
+/**
+ * The size of the part of `image` that lies within `parentImage` when it is placed at `offset` (a selection or a
+ * preview over the picture). A negative offset cuts off the top / left, a part past the parent the bottom / right.
+ */
+export function getVisiblePartSize(image: ImageData, parentImage: ImageData | undefined, offset: Point): Point {
+  const parent: ImageData = parentImage || image;
+  return {
+    w: offset.w < 0 ? image.width + offset.w : Math.min(image.width, parent.width - offset.w),
+    h: offset.h < 0 ? image.height + offset.h : Math.min(image.height, parent.height - offset.h),
+  };
+}

@@ -62,8 +62,8 @@ describe('AttributesWindowComponent', () => {
   it('copies the dimensions of a new image into the fields', async () => {
     await render();
     await render(createImage(40, 30));
-    expect(component.width).toBe(40);
-    expect(component.height).toBe(30);
+    expect(component.width()).toBe(40);
+    expect(component.height()).toBe(30);
     expect(inputs().map((i) => i.value)).toEqual(['40', '30']);
   });
 

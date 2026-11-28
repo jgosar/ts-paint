@@ -1,15 +1,15 @@
 <div
   class="tsp-text-box"
-  [style.left.px]="textBox.area.start.w * zoom"
-  [style.top.px]="textBox.area.start.h * zoom"
-  [style.width.px]="size.w * zoom"
-  [style.height.px]="size.h * zoom"
+  [style.left.px]="textBox().area.start.w * zoom()"
+  [style.top.px]="textBox().area.start.h * zoom()"
+  [style.width.px]="size().w * zoom()"
+  [style.height.px]="size().h * zoom()"
 >
   <canvas
     #canvas
     class="tsp-text-box__canvas"
-    [style.width.px]="size.w * zoom"
-    [style.height.px]="size.h * zoom"
+    [style.width.px]="size().w * zoom()"
+    [style.height.px]="size().h * zoom()"
   ></canvas>
   <textarea
     #textarea
@@ -18,7 +18,7 @@
     spellcheck="false"
     autocomplete="off"
     autocapitalize="off"
-    [ngStyle]="textareaStyles"
+    [ngStyle]="textareaStyles()"
     (input)="onInput()"
     (keydown)="onKeyDown($event)"
     (paste)="$event.stopPropagation()"
@@ -26,9 +26,9 @@
   ></textarea>
   <tsp-selection-frame
     class="tsp-text-box__frame"
-    [zoom]="zoom"
-    [image]="frameImage"
-    [parentImage]="frameImage"
+    [zoom]="zoom()"
+    [image]="frameImage()"
+    [parentImage]="frameImage()"
     [offset]="{ w: 0, h: 0 }"
   ></tsp-selection-frame>
   @for (edge of edges; track edge) {

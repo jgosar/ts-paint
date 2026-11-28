@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 
 export interface DrawOpaqueOption {
   drawOpaque: boolean;
@@ -22,10 +22,8 @@ const DRAW_OPAQUE_OPTIONS: DrawOpaqueOption[] = [
 export class DrawOpaquePickerComponent {
   readonly options: DrawOpaqueOption[] = DRAW_OPAQUE_OPTIONS;
 
-  @Input()
-  drawOpaque: boolean;
-  @Output()
-  drawOpaqueChange: EventEmitter<boolean> = new EventEmitter<boolean>();
+  readonly drawOpaque = input<boolean>();
+  readonly drawOpaqueChange = output<boolean>();
 
   select(drawOpaque: boolean) {
     this.drawOpaqueChange.emit(drawOpaque);

@@ -2,7 +2,7 @@
 <div
   class="tsp-button tsp-toolbox__button"
   [ngClass]="button.iconClass"
-  [class.tsp-toolbox__button--selected]="button.tool === selectedTool"
+  [class.tsp-toolbox__button--selected]="button.tool === selectedTool()"
   (click)="selectTool(button.tool)"
 ></div>
 }
