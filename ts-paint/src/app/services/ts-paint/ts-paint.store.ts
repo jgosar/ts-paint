@@ -61,6 +61,7 @@ import {
   isLocalFontAccessGranted,
   isLocalFontAccessSupported,
   queryLocalFontFamilies,
+  sortFontFamilies,
 } from 'src/app/helpers/font.helpers';
 import { DrawTextAction } from 'src/app/types/actions/draw-text-action';
 
@@ -281,11 +282,13 @@ export class TsPaintStore extends Store<TsPaintStoreState> {
     return isLocalFontAccessSupported() && !this.state.allFontsLoaded;
   }
 
-  /** Lists every installed font. The browser asks the user for permission the first time; if it is refused, the
-   * list stays as it was. */
+  /** Adds every installed font to the list. The browser asks the user for permission the first time; if it is refused,
+   * the list stays as it was. The fonts found so far stay listed: some of them are not installed under their own name
+   * but drawn with a substitute (on Linux, "Times New Roman" is Liberation Serif), and the browser leaves those out. */
   async loadAllFonts(): Promise<void> {
     try {
-      const fonts: string[] = await queryLocalFontFamilies();
+      const installed: string[] = await queryLocalFontFamilies();
+      const fonts: string[] = sortFontFamilies([...this.state.availableFonts, ...installed]);
       this.setState({ ...this.state, availableFonts: fonts, allFontsLoaded: true });
     } catch {
       // Refused or not supported: keep the fonts found so far

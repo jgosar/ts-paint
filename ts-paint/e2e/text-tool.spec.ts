@@ -294,11 +294,17 @@ test.describe('text tool fonts', () => {
     await openTextBox(paint);
     let list: Locator = await openFontList(paint);
     await expect(list.getByRole('option', { name: 'Zzz Fake Font' })).toHaveCount(0);
+    const detected: string[] = (await list.getByRole('option').allTextContents())
+      .map((name) => name.trim())
+      .filter((name) => name !== 'More fonts...');
     await list.getByRole('option', { name: 'More fonts...' }).click();
 
     list = await openFontList(paint);
     await expect(list.getByRole('option', { name: 'Zzz Fake Font' })).toHaveCount(1);
     await expect(list.getByRole('option', { name: 'More fonts...' })).toHaveCount(0);
+    // The fake lists only its own font: the ones found before must stay, as fonts the system substitutes do
+    const listed: string[] = (await list.getByRole('option').allTextContents()).map((name) => name.trim());
+    expect(detected.filter((name) => !listed.includes(name))).toEqual([]);
   });
 
   test('when the permission is already granted, every installed font is listed right away', async ({ page }) => {

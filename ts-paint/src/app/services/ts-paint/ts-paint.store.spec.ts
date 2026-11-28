@@ -1352,6 +1352,17 @@ describe('TsPaintStore', () => {
         expect(store.canLoadMoreFonts).toBe(false);
       });
 
+      it('are added to the fonts found so far, which keeps the ones the system only substitutes', async () => {
+        // On Linux, "Times New Roman" is drawn with Liberation Serif: the detection finds it, but the browser does
+        // not list it as an installed font
+        const store: TsPaintStore = createStore({ availableFonts: ['Arial', BUNDLED_FONT, 'Times New Roman'] });
+        setQueryLocalFonts(() => Promise.resolve(LOCAL_FONTS));
+
+        await store.loadAllFonts();
+
+        expect(store.state.availableFonts).toEqual(['Arial', 'Times New Roman', BUNDLED_FONT, 'Zapfino']);
+      });
+
       it('stay unlisted when the user refuses', async () => {
         const store: TsPaintStore = storeWithTextBox('');
         const fonts: string[] = store.state.availableFonts;
