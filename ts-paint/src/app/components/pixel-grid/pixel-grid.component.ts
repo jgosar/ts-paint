@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, Input, HostBinding, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input } from '@angular/core';
 import { createGridTile } from '../../helpers/grid.helpers';
 import { loadImageToCanvas } from '../../helpers/canvas.helpers';
 
@@ -18,35 +18,19 @@ function createGridTileUrl(zoom: number): string {
   styleUrls: ['./pixel-grid.component.less'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false,
+  host: {
+    '[style.background-image]': 'tileUrl()',
+    '[style.background-size.px]': 'zoom()',
+    '[style.width.px]': 'width()',
+    '[style.height.px]': 'height()',
+  },
 })
-export class PixelGridComponent implements OnChanges {
-  @Input()
-  zoom: number = 1;
-  @Input()
-  image: ImageData;
+export class PixelGridComponent {
+  readonly zoom = input<number>(1);
+  readonly image = input.required<ImageData>();
 
-  @HostBinding('style.background-image')
-  tileUrl: string;
-
+  protected readonly tileUrl = computed(() => createGridTileUrl(this.zoom()));
   /** One pixel more than the zoomed image: room for the lines that close the grid on the right and at the bottom */
-  @HostBinding('style.width.px')
-  get width(): number {
-    return this.image.width * this.zoom + 1;
-  }
-
-  @HostBinding('style.height.px')
-  get height(): number {
-    return this.image.height * this.zoom + 1;
-  }
-
-  @HostBinding('style.background-size.px')
-  get tileSize(): number {
-    return this.zoom;
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['zoom']) {
-      this.tileUrl = createGridTileUrl(this.zoom);
-    }
-  }
+  protected readonly width = computed(() => this.image().width * this.zoom() + 1);
+  protected readonly height = computed(() => this.image().height * this.zoom() + 1);
 }
