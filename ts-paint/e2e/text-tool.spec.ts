@@ -12,31 +12,30 @@ interface Area {
   height: number;
 }
 
-/** Every pixel of a region of the image, in rows */
-async function pixelsIn(page: Page, area: Area): Promise<Rgb[]> {
-  return imageCanvas(page).evaluate((canvas: HTMLCanvasElement, a: Area) => {
-    const data: Uint8ClampedArray = canvas.getContext('2d').getImageData(a.w, a.h, a.width, a.height).data;
-    const result: Rgb[] = [];
-    for (let i = 0; i < data.length; i += 4) {
-      result.push({ r: data[i], g: data[i + 1], b: data[i + 2] });
-    }
-    return result;
-  }, area);
-}
-
-function sameColor(a: Rgb, b: Rgb): boolean {
-  return a.r === b.r && a.g === b.g && a.b === b.b;
+/** How many pixels of a region of the image are (or, with `invert`, are not) of a color, counted in the page */
+async function countPixels(page: Page, area: Area, color: Rgb, invert: boolean): Promise<number> {
+  return imageCanvas(page).evaluate(
+    (canvas: HTMLCanvasElement, { a, c, not }) => {
+      const data: Uint8ClampedArray = canvas.getContext('2d').getImageData(a.w, a.h, a.width, a.height).data;
+      let count: number = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const same: boolean = data[i] === c.r && data[i + 1] === c.g && data[i + 2] === c.b;
+        count += same !== not ? 1 : 0;
+      }
+      return count;
+    },
+    { a: area, c: color, not: invert }
+  );
 }
 
 /** Glyphs differ per operating system and are anti-aliased, so tests count the pixels that are not the background */
 async function countNot(page: Page, background: Rgb, area?: Area): Promise<number> {
   const { width, height } = await imageSize(page);
-  const pixels: Rgb[] = await pixelsIn(page, area ?? { w: 0, h: 0, width, height });
-  return pixels.filter((pixel) => !sameColor(pixel, background)).length;
+  return countPixels(page, area ?? { w: 0, h: 0, width, height }, background, true);
 }
 
 async function countColor(page: Page, color: Rgb, area: Area): Promise<number> {
-  return (await pixelsIn(page, area)).filter((pixel) => sameColor(pixel, color)).length;
+  return countPixels(page, area, color, false);
 }
 
 /** Presses on an element (its centre, or `at` from its top left), moves by (dx, dy) screen pixels and releases */
@@ -241,9 +240,10 @@ test.describe('text tool', () => {
   });
 
   test('text can be edited and pasted at any zoom', async ({ page }) => {
+    const { width } = await imageSize(page);
     await paint.selectTool(DrawingToolType.magnifier);
     await paint.clickCanvas(100, 100);
-    await expect(imageCanvas(page)).toHaveCSS('width', '600px');
+    await expect(imageCanvas(page)).toHaveCSS('width', `${width * 2}px`);
     await paint.selectTool(DrawingToolType.text);
 
     await openBox([20, 20], [120, 60]);

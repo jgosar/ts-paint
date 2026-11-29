@@ -15,7 +15,7 @@ import { OpenFileAction } from '../../types/actions/open-file-action';
 import { ClearImageAction } from '../../types/actions/clear-image-action';
 import { PasteImageAction } from '../../types/actions/paste-image-action';
 import { RectangleArea } from '../../types/base/rectangle-area';
-import { isPointInRectangle, copyImagePart, unzoomPoint } from '../../helpers/image.helpers';
+import { isPointInRectangle, copyImagePart, unzoomPoint, createImage } from '../../helpers/image.helpers';
 import { DeselectSelectionAction } from '../../types/actions/deselect-selection-action';
 import { MoveSelectionTool } from '../../types/drawing-tools/move-selection-tool';
 import {
@@ -83,14 +83,21 @@ const MENU_ACTIONS_KEEPING_THE_TEXT_BOX: MenuActionType[] = [
   MenuActionType.TOGGLE_SHOW_GRID,
 ];
 
+/** The space around the image inside the scrolled viewport, in css px (see .tsp-ts-paint__image-padding) */
+const IMAGE_PADDING: number = 3;
+
 function menuFlagsEqual(a: MenuFlags, b: MenuFlags): boolean {
   return (Object.keys(a) as (keyof MenuFlags)[]).every((key) => a[key] === b[key]);
 }
 
 @Injectable()
 export class TsPaintStore extends Store<TsPaintStoreState> {
+  /** The blank image the app starts with, until the first viewport size arrives and fits it to the viewport */
+  private _startupImage: ImageData | undefined;
+
   constructor() {
     super(new TsPaintStoreState());
+    this._startupImage = this.state.image;
   }
 
   /** Keeps the menu's check marks and enabled states in line with the state, whichever way the state changed
@@ -385,6 +392,14 @@ export class TsPaintStore extends Store<TsPaintStoreState> {
 
   setViewportSize(viewportSize: Point) {
     this.patchState(viewportSize, 'viewportSize');
+    // The startup image becomes as big as it can be without scrollbars, unless it was already replaced (drawn on,
+    // opened from a file...). It is not an undo step: the app simply starts with this size.
+    if (this.state.image === this._startupImage) {
+      const width: number = Math.max(1, Math.floor(viewportSize.w) - 2 * IMAGE_PADDING);
+      const height: number = Math.max(1, Math.floor(viewportSize.h) - 2 * IMAGE_PADDING);
+      this.patchState(createImage(width, height), 'image');
+    }
+    this._startupImage = undefined;
   }
 
   /**

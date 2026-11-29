@@ -42,19 +42,33 @@ describe('ImageScrollerComponent', () => {
   }
 
   it(
-    'reports the initial viewport size after a timeout, debounced by 400ms',
+    'reports the initial viewport size after a timeout, without the debounce',
     fakeAsyncTest(() => {
       fixture.detectChanges();
       expect(viewportSizes).toEqual([]);
 
       tick(0);
-      expect(viewportSizes, 'still waiting for the debounce').toEqual([]);
-      tick(399);
-      expect(viewportSizes).toEqual([]);
-      tick(1);
-      expect(viewportSizes).toEqual([{ w: host.clientWidth, h: host.clientHeight }]);
-      expect(host.clientWidth).toBeGreaterThan(0);
-      expect(host.clientWidth).toBeLessThanOrEqual(100);
+      expect(viewportSizes.length).toBe(1);
+      tick(400);
+      expect(viewportSizes.length, 'reported once').toBe(1);
+      expect(viewportSizes[0].w).toBeGreaterThan(0);
+      expect(viewportSizes[0].w).toBeLessThanOrEqual(host.clientWidth);
+      expect(viewportSizes[0].w).toBeGreaterThanOrEqual(host.clientWidth - 1);
+      expect(viewportSizes[0].h).toBeLessThanOrEqual(host.clientHeight);
+      expect(viewportSizes[0].h).toBeGreaterThanOrEqual(host.clientHeight - 1);
+    })
+  );
+
+  it(
+    'rounds a fractional viewport size down, so that an image of that size fits without scrollbars',
+    fakeAsyncTest(() => {
+      host.replaceChildren(); // nothing to scroll
+      host.style.width = '80.6px';
+      host.style.height = '60.6px';
+      fixture.detectChanges();
+      tick(0);
+      expect(host.clientWidth, 'clientWidth rounds up').toBe(81);
+      expect(viewportSizes).toEqual([{ w: 80, h: 60 }]);
     })
   );
 

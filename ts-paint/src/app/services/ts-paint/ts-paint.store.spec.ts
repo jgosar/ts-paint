@@ -403,6 +403,42 @@ describe('TsPaintStore', () => {
       expect(store.state.actions).toEqual([]);
     });
 
+    describe('fitting the startup image to the viewport', () => {
+      it('makes the blank startup image as big as fits in the first viewport size, without scrollbars', () => {
+        const store: TsPaintStore = new TsPaintStore();
+        store.setViewportSize({ w: 956, h: 649 });
+        // 3px of padding on every side of the image
+        expect(store.state.image.width).toBe(950);
+        expect(store.state.image.height).toBe(643);
+        expect(isColor({ w: 949, h: 642 }, store.state.image, WHITE)).toBe(true);
+        expect(store.state.actions, 'not an undo step').toEqual([]);
+        expect(store.state.unsavedChanges).toBe(false);
+      });
+
+      it('only fits it to the first viewport size, not after a window resize', () => {
+        const store: TsPaintStore = new TsPaintStore();
+        store.setViewportSize({ w: 506, h: 406 });
+        store.setViewportSize({ w: 806, h: 606 });
+        expect(store.state.image.width).toBe(500);
+        expect(store.state.image.height).toBe(400);
+      });
+
+      it('leaves an image alone that replaced the startup one before the first viewport size arrived', () => {
+        const store: TsPaintStore = new TsPaintStore();
+        store.setState({ ...store.state, image: createImage(40, 30) });
+        store.setViewportSize({ w: 956, h: 649 });
+        expect(store.state.image.width).toBe(40);
+        expect(store.state.image.height).toBe(30);
+      });
+
+      it('keeps the image at least 1x1 in a tiny viewport', () => {
+        const store: TsPaintStore = new TsPaintStore();
+        store.setViewportSize({ w: 4, h: 0 });
+        expect(store.state.image.width).toBe(1);
+        expect(store.state.image.height).toBe(1);
+      });
+    });
+
     it('pinchZoom zooms by 2x steps and pans, keeping the anchor under the fingers, without touching the history', () => {
       const store: TsPaintStore = createStore({ scrollPosition: { w: 10, h: 10 } });
       store.pinchZoom({ anchor: { w: 60.5, h: 40 }, centre: { w: 60.5, h: 40 }, zoomIn: true });

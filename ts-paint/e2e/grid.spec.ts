@@ -1,7 +1,7 @@
 import { expect, Locator, test } from '@playwright/test';
 import { PaintPage } from './pages/paint.page';
 import { DrawingToolType } from '../src/app/types/drawing-tools/drawing-tool-type';
-import { BLACK, expectPixel, Rgb, screenMask, WHITE } from './helpers/pixels';
+import { BLACK, expectPixel, imageSize, Rgb, screenMask, WHITE } from './helpers/pixels';
 
 /** The two greys the grid lines are checkered with, and the colors of the image under them */
 const LEGEND: { [character: string]: Rgb } = {
@@ -128,7 +128,8 @@ test.describe('pixel grid', () => {
     await expect(paint.pixelGrid).toHaveCount(0);
   });
 
-  test('zooming out below 400% hides the grid, zooming back in brings it back', async () => {
+  test('zooming out below 400% hides the grid, zooming back in brings it back', async ({ page }) => {
+    const { width } = await imageSize(page);
     await zoomIn(2);
     await paint.hotkey('Control+g');
     await zoomOut();
@@ -138,7 +139,7 @@ test.describe('pixel grid', () => {
 
     await zoomIn(2);
     await expect(paint.pixelGrid).toBeVisible();
-    await expect(paint.pixelGrid).toHaveCSS('width', `${300 * 8 + 1}px`);
+    await expect(paint.pixelGrid).toHaveCSS('width', `${width * 8 + 1}px`);
   });
 
   test('the tools draw through the grid', async ({ page }) => {
