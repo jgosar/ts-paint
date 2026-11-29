@@ -9,6 +9,7 @@ test.describe('drawing', () => {
   test.beforeEach(async ({ page }) => {
     paint = new PaintPage(page);
     await paint.goto();
+    await paint.setImageSize(300, 200); // the pictures are drawn for a canvas of this size
   });
 
   test('a picture drawn with every tool', async ({ page }) => {
@@ -84,11 +85,7 @@ test.describe('drawing', () => {
   });
 
   test('the pixel grid at 8x and 16x zoom', async () => {
-    await paint.menu('Image', 'Attributes');
-    const window = paint.window('tsp-attributes-window');
-    await paint.setIntegerInput(window, 'Width', '16');
-    await paint.setIntegerInput(window, 'Height', '10');
-    await paint.clickButton(window, 'OK');
+    await paint.setImageSize(16, 10);
     await paint.drag([
       [2, 2],
       [13, 7],

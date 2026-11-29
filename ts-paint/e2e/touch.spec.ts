@@ -1,7 +1,7 @@
 import { expect, Locator, test } from '@playwright/test';
 import { PaintPage } from './pages/paint.page';
 import { DrawingToolType } from '../src/app/types/drawing-tools/drawing-tool-type';
-import { BLACK, expectPixel, expectPixels, imageCanvas, imageMask, WHITE } from './helpers/pixels';
+import { BLACK, expectPixel, expectPixels, imageCanvas, imageMask, imageSize, WHITE } from './helpers/pixels';
 import { ScreenPoint, Touchscreen } from './helpers/touch';
 
 test.use({ hasTouch: true });
@@ -18,12 +18,13 @@ test.describe('touchscreen', () => {
     await paint.goto();
   });
 
-  /** Zooms in twice with the magnifier, so that the image (300x200 at 4x) is bigger than the viewport and scrolls */
+  /** Zooms in twice with the magnifier, so that the image (at 4x) is bigger than the viewport and scrolls */
   async function zoomInUntilScrollable(): Promise<void> {
+    const { width } = await imageSize(paint.page);
     await paint.selectTool(DrawingToolType.magnifier);
     await paint.clickCanvas(150, 100);
     await paint.clickCanvas(150, 100);
-    await expect(imageCanvas(paint.page)).toHaveCSS('width', '1200px');
+    await expect(imageCanvas(paint.page)).toHaveCSS('width', `${width * 4}px`);
   }
 
   async function scrollPosition(): Promise<ScreenPoint> {
@@ -39,7 +40,7 @@ test.describe('touchscreen', () => {
   /** The image point (not rounded to a pixel) under a point on the screen */
   async function imagePointUnder(point: ScreenPoint): Promise<{ w: number; h: number }> {
     const box = await imageCanvas(paint.page).boundingBox();
-    const zoom: number = box.width / 300;
+    const zoom: number = box.width / (await imageSize(paint.page)).width;
     return { w: (point.x - box.x) / zoom, h: (point.y - box.y) / zoom };
   }
 
@@ -80,9 +81,8 @@ test.describe('touchscreen', () => {
     await touch.pan(from, { x: from.x + 40, y: from.y + 30 });
 
     await expect.poll(scrollPosition).toEqual({ x: before.x - 40, y: before.y - 30 });
-    expect(await imageMask(page, { w: 0, h: 0, width: 300, height: 200 })).toEqual(
-      Array(200).fill('.'.repeat(300))
-    );
+    const { width, height } = await imageSize(page);
+    expect(await imageMask(page, { w: 0, h: 0, width, height })).toEqual(Array(height).fill('.'.repeat(width)));
   });
 
   test('two fingers zoom in and out by 2x steps, keeping the point between them where it is', async ({ page }) => {
@@ -91,13 +91,14 @@ test.describe('touchscreen', () => {
     const centre: ScreenPoint = await viewportCentre();
     const pinched = await imagePointUnder(centre);
 
+    const { width } = await imageSize(page);
     await touch.pinch(centre, 100, 200);
-    await expect(canvas).toHaveCSS('width', '2400px');
+    await expect(canvas).toHaveCSS('width', `${width * 8}px`);
     await expect.poll(() => imagePointUnder(centre).then((p) => p.w)).toBeCloseTo(pinched.w, 0);
     expect((await imagePointUnder(centre)).h).toBeCloseTo(pinched.h, 0);
 
     await touch.pinch(centre, 200, 100);
-    await expect(canvas).toHaveCSS('width', '1200px');
+    await expect(canvas).toHaveCSS('width', `${width * 4}px`);
     await expect.poll(() => imagePointUnder(centre).then((p) => p.w)).toBeCloseTo(pinched.w, 0);
     expect((await imagePointUnder(centre)).h).toBeCloseTo(pinched.h, 0);
 

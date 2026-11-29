@@ -181,4 +181,15 @@ export class PaintPage {
   async clickButton(window: Locator, text: string): Promise<void> {
     await window.getByRole('button', { name: text, exact: true }).click();
   }
+
+  /** Image > Attributes: the image starts as big as fits in the window, this sets a known size (one undo step) */
+  async setImageSize(width: number, height: number): Promise<void> {
+    await this.menu('Image', 'Attributes');
+    const window: Locator = this.window('tsp-attributes-window');
+    await this.setIntegerInput(window, 'Width', String(width));
+    await this.setIntegerInput(window, 'Height', String(height));
+    await this.clickButton(window, 'OK');
+    await expect(window).toBeHidden();
+    expect(await imageSize(this.page)).toEqual({ width, height });
+  }
 }

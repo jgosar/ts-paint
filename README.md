@@ -57,7 +57,6 @@ To install the extension, follow these steps:
 
 ## Bugs/UX improvements
 - Close menu after selecting an option
-- Reduce scrollbar lengths after Reducing size of image
 
 ### Immediate TODO list
 - Modernize Angular code: signals, standalone components

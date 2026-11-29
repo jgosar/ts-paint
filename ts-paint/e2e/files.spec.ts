@@ -76,12 +76,13 @@ test.describe('files', () => {
     await removeFileSystemAccess(page);
     const paint = new PaintPage(page);
     await paint.goto();
+    const size = await imageSize(page);
     const download = page.waitForEvent('download');
     await paint.hotkey('Control+s');
     const file = await download;
     expect(file.suggestedFilename()).toBe('untitled.png');
     const bytes: Buffer = await streamToBuffer(await file.createReadStream());
-    expect(readPngSize(bytes)).toEqual({ width: 300, height: 200 });
+    expect(readPngSize(bytes)).toEqual(size);
   });
 
   test('without the File System Access API, Save As opens the Save As window', async ({ page }) => {
@@ -118,6 +119,7 @@ test.describe('files', () => {
   test('pasting an image larger than the canvas grows the canvas', async ({ page }) => {
     const paint = new PaintPage(page);
     await paint.goto();
+    await paint.setImageSize(300, 200);
     const { pasteFile } = await import('./helpers/files');
     await pasteFile(page, 'big.png', createSolidPng(400, 100, { r: 0, g: 0, b: 0 }));
     // The file is decoded asynchronously: the pasted image arrives as a floating selection

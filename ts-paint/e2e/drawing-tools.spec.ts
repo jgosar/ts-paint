@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { PaintPage } from './pages/paint.page';
 import { DrawingToolType } from '../src/app/types/drawing-tools/drawing-tool-type';
-import { BLACK, BLUE, expectPixel, expectPixels, imageMask, RED, rgb, WHITE } from './helpers/pixels';
+import { BLACK, BLUE, expectPixel, expectPixels, imageMask, imageSize, RED, rgb, WHITE } from './helpers/pixels';
 
 // Palette indexes (DEFAULT_AVAILABLE_COLORS): 0 black, 1 white, 5 red, 8 green, 13 blue
 const RED_SWATCH: number = 5;
@@ -245,16 +245,17 @@ test.describe('drawing tools', () => {
     page,
   }) => {
     const canvas = page.locator('tsp-zoomable-canvas canvas').first();
+    const { width } = await imageSize(page);
     await paint.selectTool(DrawingToolType.magnifier);
     await paint.clickCanvas(100, 100);
-    await expect(canvas).toHaveCSS('width', '600px');
+    await expect(canvas).toHaveCSS('width', `${width * 2}px`);
     await paint.selectTool(DrawingToolType.pencil);
     await paint.clickCanvas(10, 10);
     await expectPixel(page, 10, 10, BLACK);
     await expectPixel(page, 11, 10, WHITE);
     await paint.selectTool(DrawingToolType.magnifier);
     await paint.clickCanvas(100, 100, 'right');
-    await expect(canvas).toHaveCSS('width', '300px');
+    await expect(canvas).toHaveCSS('width', `${width}px`);
   });
 
   test('the footer shows the mouse position and the shape size while dragging', async ({ page }) => {

@@ -63,8 +63,9 @@ export class ImageScrollerComponent implements OnInit, OnDestroy, AfterViewInit 
       this.viewportSizeChange.emit(viewportSize);
     });
 
+    // The initial size skips the debounce: the startup image is fitted to it (see TsPaintStore.setViewportSize)
     setTimeout(() => {
-      this.onResize(); // Report initial viewport size
+      this.viewportSizeChange.emit(this.getViewportSize());
     });
   }
 
@@ -98,12 +99,17 @@ export class ImageScrollerComponent implements OnInit, OnDestroy, AfterViewInit 
 
   @HostListener('window:resize')
   onResize() {
-    // @ts-ignore
-    const viewportSize: Point = {
-      w: this._element.nativeElement.clientWidth,
-      h: this._element.nativeElement.clientHeight,
-    };
-    this._viewportResized.next(viewportSize);
+    this._viewportResized.next(this.getViewportSize());
+  }
+
+  /**
+   * The visible area without the scrollbars, in whole css px rounded down. Not clientWidth/clientHeight: those are
+   * rounded to the nearest pixel, so with a fractional page zoom (see PixelScalingService) an image fitted to them
+   * could overflow the viewport by a fraction of a pixel, which is enough for scrollbars.
+   */
+  private getViewportSize(): Point {
+    const style: CSSStyleDeclaration = getComputedStyle(this._element.nativeElement);
+    return { w: Math.floor(parseFloat(style.width)), h: Math.floor(parseFloat(style.height)) };
   }
 
   /** Scrolls the viewport to a new position from the model */
