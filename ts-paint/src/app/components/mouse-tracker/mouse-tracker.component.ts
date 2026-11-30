@@ -54,7 +54,59 @@ export class MouseTrackerComponent implements OnDestroy {
     return false;
   }
 
-  onMouseMove(event: MouseEvent, outsideCanvas: boolean = false) {
+  // The mouse (and pen) is tracked with pointer events rather than mouse events, because only pointer events have
+  // fractional coordinates. With a high device pixel ratio and a zoom below 100%, one css px covers several image
+  // pixels, and whole css px coordinates would leave some of those pixels unreachable. Touch has its own handlers.
+
+  onPointerMove(event: PointerEvent) {
+    if (isTouch(event)) {
+      return;
+    }
+    if (event.button !== NO_BUTTON_CHANGE) {
+      // Pressing or releasing a button while another one is held fires a pointermove, not a pointerdown/pointerup
+      if (event.buttons & buttonFlag(event.button)) {
+        this.press(event, event.button);
+      } else {
+        this.release(event);
+      }
+      return;
+    }
+    this.move(event, false);
+  }
+
+  onPointerDown(event: PointerEvent) {
+    if (!isTouch(event)) {
+      this.press(event, event.button);
+    }
+  }
+
+  onPointerUp(event: PointerEvent) {
+    if (!isTouch(event)) {
+      this.release(event);
+    }
+  }
+
+  onPointerOver(event: PointerEvent) {
+    if (isTouch(event)) {
+      return;
+    }
+    if (!this._mouseIsDown && event.buttons !== 0) {
+      this.press(event, heldButton(event.buttons));
+    }
+    if (this._mouseIsDown && event.buttons === 0) {
+      this.release(this._lastMouseOut || event);
+    }
+  }
+
+  onPointerOut(event: PointerEvent) {
+    if (isTouch(event)) {
+      return;
+    }
+    this.move(event, true);
+    this._lastMouseOut = event;
+  }
+
+  private move(event: MouseEvent, outsideCanvas: boolean) {
     this.mouseMove.emit({
       point: this.getEventPoint(event),
       outsideCanvas,
@@ -62,21 +114,7 @@ export class MouseTrackerComponent implements OnDestroy {
     });
   }
 
-  onMouseIn(event: MouseEvent) {
-    if (!this._mouseIsDown && event.buttons !== 0) {
-      this.onMouseDown(event);
-    }
-    if (this._mouseIsDown && event.buttons === 0) {
-      this.onMouseUp(this._lastMouseOut || event);
-    }
-  }
-
-  onMouseOut(event: MouseEvent) {
-    this.onMouseMove(event, true);
-    this._lastMouseOut = event;
-  }
-
-  onMouseUp(event: MouseEvent) {
+  private release(event: MouseEvent) {
     if (this._mouseIsDown) {
       this._mouseIsDown = false;
       this.mouseUp.emit({
@@ -87,12 +125,12 @@ export class MouseTrackerComponent implements OnDestroy {
     }
   }
 
-  onMouseDown(event: MouseEvent) {
-    if (event.button !== MouseButton.MIDDLE) {
+  private press(event: MouseEvent, button: number) {
+    if (button !== MouseButton.MIDDLE) {
       this._mouseIsDown = true;
       this.mouseDown.emit({
         point: this.getEventPoint(event),
-        button: event.button,
+        button,
         outsideCanvas: false,
         shiftKey: event.shiftKey,
       });
@@ -174,6 +212,27 @@ export class MouseTrackerComponent implements OnDestroy {
     const scale: number = rect.width > 0 ? this.zoomedWidth() / rect.width : 1;
     return { w: (event.clientX - rect.left) * scale, h: (event.clientY - rect.top) * scale };
   }
+}
+
+/** PointerEvent.button of an event that did not press or release a button */
+const NO_BUTTON_CHANGE: number = -1;
+
+/** PointerEvent.button (0 left, 1 middle, 2 right, 3 back, 4 forward, 5 pen eraser) to its PointerEvent.buttons bit */
+function buttonFlag(button: number): number {
+  return [1, 4, 2, 8, 16, 32][button] ?? 0;
+}
+
+/** The button that a press with these PointerEvent.buttons held is made with: left before right before middle */
+function heldButton(buttons: number): MouseButton {
+  if (buttons & buttonFlag(MouseButton.LEFT)) {
+    return MouseButton.LEFT;
+  }
+  return buttons & buttonFlag(MouseButton.RIGHT) ? MouseButton.RIGHT : MouseButton.MIDDLE;
+}
+
+/** Touch pointers are handled by the touch events (see TouchGestureRecognizer) */
+function isTouch(event: PointerEvent): boolean {
+  return event.pointerType === 'touch';
 }
 
 /** Keeps the browser from scrolling or synthesising mouse events for a touch: every touch belongs to the canvas */
