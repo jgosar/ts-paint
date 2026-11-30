@@ -34,6 +34,21 @@ test.describe('high-DPI screens', () => {
     await expectPixel(page, 11, 10, WHITE);
     await expectPixel(page, 10, 11, WHITE);
   });
+
+  test('reaches every image pixel at 50% zoom, where an image pixel is half a css pixel', async ({ page }) => {
+    const paint = new PaintPage(page);
+    await paint.goto();
+    await paint.selectTool(DrawingToolType.magnifier);
+    await paint.clickCanvas(100, 100, 'right');
+    await expect(page.locator('tsp-zoomable-canvas canvas').first()).toHaveCSS('width', '150px');
+    await paint.selectTool(DrawingToolType.pencil);
+    // Odd pixels: mouse events would round the position to a whole css pixel and draw at (10,10) instead
+    await paint.clickCanvas(11, 11);
+    await expectPixel(page, 11, 11, BLACK);
+    await expectPixel(page, 10, 10, WHITE);
+    await expectPixel(page, 10, 11, WHITE);
+    await expectPixel(page, 11, 10, WHITE);
+  });
 });
 
 test.describe('fractional device scale', () => {
