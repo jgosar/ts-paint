@@ -45,13 +45,13 @@
     "@vitest/coverage-v8": "^4.1.11",
     "angular-cli-ghpages": "^0.6.2",
     "angular-eslint": "^22.1.0",
-    "eslint": "^10.9.1",
+    "eslint": "^10.16.0",
     "http-server": "^14.1.1",
     "less": "^4.9.1",
     "playwright": "1.58.2",
     "prettier": "^2.0.5",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.68.0",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^4.1.11"
   }
 }
